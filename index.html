@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d1d30">
+  <title>Truck Parking 3D · Morphivo</title>
+  <meta name="description" content="Drive an American semi through a port, a warehouse and 12 parking puzzles. Play Truck Parking 3D in your browser.">
+  <meta property="og:title" content="Truck Parking 3D · Morphivo">
+  <meta property="og:description" content="Seven stages, twelve parking puzzles and a truck you can customize. Play in your browser.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://kilowat1.github.io/truck-parking-3d/road.webp">
+  <link rel="privacy-policy" href="https://kilowat1.github.io/truck-parking-3d/privacy/">
+  <link rel="icon" type="image/webp" href="icon.webp">
+  <style>
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;overflow:hidden;background:#0d1d30;color:#fffcf4;overscroll-behavior:none;font:600 16px/1.35 system-ui,sans-serif}
+    main{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+    canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+    #cover,#turn{position:absolute;inset:0;display:grid;align-content:center;justify-items:start;padding:6vw;background:linear-gradient(90deg,rgba(8,21,38,.96),rgba(8,21,38,.67) 29%,transparent 68%),url("road.webp") center center/cover}
+    #cover[hidden],#turn{display:none}
+    .logo{width:min(35vw,62vh,490px);height:auto}
+    #progress{width:min(32vw,56vh,450px);margin:7vh 0 0 .4vw}
+    .meta{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:12px;font-size:clamp(12px,1.3vw,18px)}
+    output{font-variant-numeric:tabular-nums;color:#ffbd2b}
+    .rail{width:100%;background:#405164;height:6px;border-radius:4px;overflow:hidden}
+    #fill{background:#ffbd2b;height:100%;width:0}
+    button{color:#0d1d30;background:#ffbd2b;font:inherit;border:0;border-radius:7px;padding:.7em 1.8em;cursor:pointer;margin-top:1.2em}
+    @media (orientation:portrait){
+      #turn{display:grid;place-items:center;justify-items:center;gap:1.4em;background:linear-gradient(0deg,#0d1d30ee,#0d1d30c9),url("road.webp") 63% center/cover;text-align:center}
+      #turn img{width:min(78vw,410px)}
+      #turn svg{color:#ffbd2b;margin-top:2vh}
+    }
+    #turn[hidden]{display:none}
+  </style>
+</head>
+<body>
+  <main>
+    <canvas id="unity-canvas" tabindex="0" aria-label="Truck Parking 3D"></canvas>
+    <section id="cover">
+      <img class="logo" src="logo.webp" width="900" height="300" alt="Truck Parking 3D">
+      <div id="progress">
+        <div class="meta"><span id="state" role="status"></span><output id="percent">0%</output></div>
+        <div class="rail"><div id="fill"></div></div>
+        <button type="button" id="retry" hidden></button>
+      </div>
+    </section>
+    <section id="turn">
+      <img src="logo.webp" alt="Truck Parking 3D">
+      <svg viewBox="0 0 64 64" width="72" height="72" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="7" y="23" width="50" height="31" rx="5"/><path d="M50 35v7M15 16a20 20 0 0 1 32-1M38 15h10V5"/>
+      </svg>
+      <span id="orient"></span>
+    </section>
+  </main>
+  <script>
+    const translations={
+      pl:["Wczytywanie gry","Obróć ekran do poziomu","Nie udało się uruchomić gry. Sprawdź połączenie i obsługę WebGL 2.","Spróbuj ponownie"],
+      en:["Loading game","Rotate to landscape to play","Couldn’t load the game. Check your connection and WebGL 2 support.","Try again"],
+      de:["Spiel wird geladen","Drehe dein Gerät ins Querformat","Das Spiel konnte nicht starten. Prüfe deine Verbindung und WebGL 2.","Erneut versuchen"],
+      es:["Cargando juego","Gira la pantalla en horizontal","No se pudo iniciar el juego. Comprueba tu conexión y la compatibilidad con WebGL 2.","Reintentar"],
+      fr:["Chargement du jeu","Tournez l’écran en mode paysage","Échec du lancement du jeu. Vérifiez la connexion et la prise en charge de WebGL 2.","Réessayer"],
+      it:["Caricamento del gioco","Ruota lo schermo in orizzontale","Impossibile avviare il gioco. Verifica la connessione e il supporto per WebGL 2.","Riprova"],
+      pt:["Carregando o jogo","Gire a tela para a horizontal","Não foi possível iniciar o jogo. Confira a conexão e o suporte a WebGL 2.","Tentar de novo"]
+    };
+    const lang=(navigator.language||"en").slice(0,2).toLowerCase();
+    document.documentElement.lang=translations[lang]?lang:"en";
+    const copy=translations[lang]||translations.en;
+    const pick=id=>document.getElementById(id);
+    const canvas=pick("unity-canvas");
+    pick("state").textContent=copy[0];
+    pick("orient").textContent=copy[1];
+    pick("retry").textContent=copy[3];
+    pick("retry").onclick=()=>location.reload();
+    function unavailable(reason){
+      console.error(reason);
+      pick("cover").hidden=false;
+      pick("turn").hidden=true;
+      pick("percent").hidden=true;
+      pick("state").textContent=copy[2];
+      pick("retry").hidden=false;
+    }
+    function loadGame(){
+      const settings={
+        dataUrl:"Build/e79d6e92b8d065d4efbb02eda43460fb.data.unityweb",
+        frameworkUrl:"Build/68abd368080626d345a5ff4d0d0ada54.framework.js.unityweb",
+        codeUrl:"Build/7e1649afacf3de3ae65460952082cdcb.wasm.unityweb",
+        streamingAssetsUrl:"StreamingAssets",
+        autoSyncPersistentDataPath:true,
+        companyName:"Morphivo",
+        productName:"Truck Parking 3D",
+        productVersion:"0.4.1",
+        devicePixelRatio:Math.min(devicePixelRatio||1,Math.max(1,Math.min(2,1920/Math.max(innerWidth,innerHeight))))
+      };
+      createUnityInstance(canvas,settings,value=>{
+        const progress=Math.round(value*100)+"%";
+        pick("fill").style.width=progress;
+        pick("percent").textContent=progress;
+      }).then(()=>{
+        pick("cover").hidden=true;
+        canvas.focus({preventScroll:true});
+      }).catch(unavailable);
+    }
+    if(!window.WebGL2RenderingContext)unavailable("WebGL 2 unavailable");
+    else {
+      const loader=document.createElement("script");
+      loader.src="Build/c43239bc54b4d494e090ba191b7b8bd3.loader.js";
+      loader.onload=loadGame;
+      loader.onerror=()=>unavailable("Game loader unavailable");
+      document.body.appendChild(loader);
+    }
+  </script>
+</body>
+</html>
