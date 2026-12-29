@@ -82,14 +82,14 @@
     }
     function loadGame(){
       const settings={
-        dataUrl:"Build/fd3898c0652ed91004dff09c7a85ba8d.data.unityweb",
+        dataUrl:"Build/1a37697c0dd1c1c586ada0daadf8d92e.data.unityweb",
         frameworkUrl:"Build/68abd368080626d345a5ff4d0d0ada54.framework.js.unityweb",
-        codeUrl:"Build/f44a57cef6975b75bc9e004d70da3a0d.wasm.unityweb",
+        codeUrl:"Build/f95e9eda4d3c1e5114d60b79821df1e4.wasm.unityweb",
         streamingAssetsUrl:"StreamingAssets",
         autoSyncPersistentDataPath:true,
         companyName:"Morphivo",
         productName:"Truck Parking 3D",
-        productVersion:"0.4.2",
+        productVersion:"0.4.3",
         devicePixelRatio:Math.min(devicePixelRatio||1,Math.max(1,Math.min(2,1920/Math.max(innerWidth,innerHeight))))
       };
       createUnityInstance(canvas,settings,value=>{
@@ -104,7 +104,7 @@
     if(!window.WebGL2RenderingContext)unavailable("WebGL 2 unavailable");
     else {
       const loader=document.createElement("script");
-      loader.src="Build/e6af9c2ade2e951c9e8a8346817afc89.loader.js";
+      loader.src="Build/924e28168594b64ac37058df5b6371df.loader.js";
       loader.onload=loadGame;
       loader.onerror=()=>unavailable("Game loader unavailable");
       document.body.appendChild(loader);
